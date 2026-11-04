@@ -6,15 +6,6 @@ import (
 )
 
 const (
-	AttrAddr       = "addr"
-	AttrErr        = "error"
-	AttrStackTrace = "stack_trace"
-	AttrHTTPMethod = "http_method"
-	AttrPath       = "path"
-	AttrMaxSize    = "max_size"
-)
-
-const (
 	pathParam  = "path"
 	queryParam = "query"
 )

@@ -4,8 +4,13 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime"
+)
 
-	"github.com/sakoumi/httpx"
+const (
+	attrErr        = "error"
+	attrStackTrace = "stack_trace"
+	attrHTTPMethod = "http_method"
+	attrPath       = "path"
 )
 
 func Recover(log *slog.Logger) func(http.Handler) http.Handler {
@@ -19,10 +24,10 @@ func Recover(log *slog.Logger) func(http.Handler) http.Handler {
 
 					log.Error(
 						"request panic",
-						httpx.AttrErr, err,
-						httpx.AttrHTTPMethod, r.Method,
-						httpx.AttrPath, r.URL.Path,
-						httpx.AttrStackTrace, stackTrace,
+						attrErr, err,
+						attrHTTPMethod, r.Method,
+						attrPath, r.URL.Path,
+						attrStackTrace, stackTrace,
 					)
 
 					http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
