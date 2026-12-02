@@ -3,6 +3,7 @@ package httpx
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 	"uuid"
 
 	"github.com/stretchr/testify/assert"
@@ -63,6 +64,22 @@ func TestParseValueAsInt64_Error(t *testing.T) {
 
 	require.Error(t, gotErr)
 	assert.Zero(t, got)
+}
+
+func TestParseValueAsTime(t *testing.T) {
+
+	got, gotErr := ParseValueAs[time.Time]("2026-12-02T21:15:09Z")
+
+	require.NoError(t, gotErr)
+	assert.Equal(t, time.Date(2026, 12, 2, 21, 15, 9, 0, time.UTC), got)
+}
+
+func TestParseValueAsTime_Error(t *testing.T) {
+
+	got, gotErr := ParseValueAs[time.Time]("2026-12-02")
+
+	require.Error(t, gotErr)
+	assert.Empty(t, got)
 }
 
 func TestParseValueAs_ErrorUnsupportedType(t *testing.T) {
@@ -215,4 +232,47 @@ func TestParseQueryParamOrAs_Error(t *testing.T) {
 	assert.Equal(t, paramName, err.ParamName)
 	assert.Equal(t, "query", err.ParamType)
 	assert.Zero(t, gotVal)
+}
+
+func TestParseOptionalQueryParamAs(t *testing.T) {
+	testCases := []struct {
+		name string
+		path string
+		want *time.Time
+	}{
+		{
+			name: "param exists",
+			path: "/api/v1/areas?paramName=2026-12-02T21:15:09Z",
+			want: new(time.Date(2026, 12, 2, 21, 15, 9, 0, time.UTC)),
+		},
+		{
+			name: "no param",
+			path: "/api/v1/areas?paramName1=2026-12-02T21:15:09Z",
+			want: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", tc.path, nil)
+
+			got, gotErr := ParseOptionalQueryParamAs[time.Time](req, "paramName")
+
+			require.NoError(t, gotErr)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestParseOptionalQueryParamAs_Error(t *testing.T) {
+	paramName := "paramName"
+	req := httptest.NewRequest("GET", "/api/v1/areas?paramName=2026-12-02", nil)
+
+	got, gotErr := ParseOptionalQueryParamAs[time.Time](req, paramName)
+
+	var err *ErrInvalidParam
+	require.ErrorAs(t, gotErr, &err)
+	assert.Equal(t, paramName, err.ParamName)
+	assert.Equal(t, "query", err.ParamType)
+	assert.Zero(t, got)
 }

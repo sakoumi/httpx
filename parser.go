@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 	"uuid"
 )
 
@@ -59,10 +60,31 @@ func ParseQueryParamOrAs[T any](r *http.Request, name string, defaultValue T) (T
 	return v, nil
 }
 
+func ParseOptionalQueryParamAs[T any](r *http.Request, name string) (*T, error) {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return nil, nil
+	}
+
+	v, err := ParseValueAs[T](raw)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", NewErrInvalidQueryParam(name), err)
+	}
+
+	return &v, nil
+}
+
 func ParseValueAs[T any](value string) (T, error) {
 	var zero T
 
 	switch any(zero).(type) {
+	case time.Time:
+		res, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			return zero, err
+		}
+		return any(res).(T), nil
+
 	case uuid.UUID:
 		res, err := uuid.Parse(value)
 		if err != nil {
