@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/sakoumi/httpx"
 )
@@ -40,4 +41,14 @@ func WithQueryParam(k, v string) RequestOption {
 
 func WithContext(ctx context.Context) RequestOption {
 	return func(r *http.Request) { *r = *r.WithContext(ctx) }
+}
+
+func WithPathParam(k, v string) RequestOption {
+	return func(r *http.Request) {
+		placeholder := "{" + k + "}"
+		r.URL.Path = strings.ReplaceAll(r.URL.Path, placeholder, v)
+		if r.URL.RawPath != "" {
+			r.URL.RawPath = strings.ReplaceAll(r.URL.RawPath, placeholder, url.PathEscape(v))
+		}
+	}
 }
